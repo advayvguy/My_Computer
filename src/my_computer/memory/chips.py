@@ -1,6 +1,8 @@
 from my_computer.chips.mux import mux
 from my_computer.memory.gates import And, Gate, Not
 from my_computer.memory.wire import Wire
+from my_computer.arithmetic.add8 import add8
+from my_computer.arithmetic.inc8 import inc8
 
 
 class Mux(Gate):
@@ -55,3 +57,26 @@ class DMux8Way:
         DMux(i, address[0], first, second)
         DMux4Way(first, address[1:3], outputs[0:4])
         DMux4Way(second, address[1:3], outputs[4:8])
+
+#out = a + 1, 255 goes back to 0
+class Inc8(Gate):
+    def __init__(self, a, out):
+        super().__init__(inc8, a, out)
+
+    def update(self):
+        values = tuple(wire.get() for wire in self.inputs)
+        for wire, value in zip(self.out, self.function(values)):
+            wire.set(int(value))
+
+#out = a + b, a, b and out are tuples of 8 wires
+class Add8(Gate):
+    def __init__(self, a, b, out, carry_out):
+        self.carry_out = carry_out
+        super().__init__(add8, a + b, out)
+
+    def update(self):
+        values = tuple(wire.get() for wire in self.inputs)
+        result, carry = self.function(values[0:8], values[8:16])
+        for wire, value in zip(self.out, result):
+            wire.set(int(value))
+        self.carry_out.set(int(carry))
